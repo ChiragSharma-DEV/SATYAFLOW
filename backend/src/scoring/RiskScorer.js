@@ -60,6 +60,7 @@ class RiskScorer {
             smurfing_detail: detectionResult.smurfing_signal || null,
             behavioral_detail: detectionResult.behavioral_signal || null,
             verified: !!detectionResult.ground_truth,
+            metadata: { geolocation },
         };
 
         const saved = await this.alertModel.create(alertDoc);

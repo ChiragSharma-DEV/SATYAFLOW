@@ -13,12 +13,12 @@ function createDashboardRoutes({ jwtMiddleware } = {}) {
         console.log("Dashboard overview-metrics request received");
         try {
             console.log("Fetching totalTxCount...");
-            const totalTxCount = await Transaction.countDocuments({});
+            const totalTxCount = await Transaction.countDocuments({}).maxTimeMS(2000);
             
             console.log("Fetching totalVolumeResult...");
             const totalVolumeResult = await Transaction.aggregate([
                 { $group: { _id: null, total: { $sum: "$amount_usd" } } }
-            ]);
+            ]).option({ maxTimeMS: 3000 });
 
             console.log("Fetching suspiciousCount...");
             const suspiciousCount = await Alert.countDocuments({});

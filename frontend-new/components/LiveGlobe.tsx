@@ -110,7 +110,7 @@ export default function LiveGlobe() {
 
   useEffect(() => {
     // Connect to backend socket
-    socketRef.current = io('http://localhost:5000', {
+    socketRef.current = io('http://localhost:4005', {
         transports: ['websocket'],
         auth: { role: 'ADMIN' }
     });

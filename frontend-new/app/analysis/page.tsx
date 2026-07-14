@@ -45,7 +45,7 @@ export default function AnalysisPage() {
   useEffect(() => {
     const fetchAlerts = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/alerts?limit=10');
+        const res = await fetch('http://localhost:3000/api/alerts?limit=10');
         const data = await res.json();
         if (data.items) {
           setAlerts(data.items);
@@ -59,7 +59,7 @@ export default function AnalysisPage() {
     fetchAlerts();
 
     // Setup Socket.io
-    const socket = io('http://localhost:5000', {
+    const socket = (window as any).io('http://localhost:3000', {
       transports: ['websocket'],
       auth: { role: 'ADMIN' }
     });

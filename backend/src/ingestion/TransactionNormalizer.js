@@ -28,7 +28,11 @@ class TransactionNormalizer {
       transaction_type: payload.transaction_type,
       geolocation: {
         sender_country: payload.geolocation.sender_country,
+        sender_state: payload.geolocation.sender_state,
         receiver_country: payload.geolocation.receiver_country,
+        receiver_state: payload.geolocation.receiver_state,
+        source_coords: payload.geolocation.source_coords,
+        dest_coords: payload.geolocation.dest_coords,
       },
       channel: payload.channel,
       device_id: payload.device_id,

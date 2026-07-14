@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 
-const API_BASE = 'http://localhost:5000'
+const API_BASE = 'http://localhost:3000'
 const TOKEN_KEY = 'tracr_auth_token'
 const USER_KEY = 'tracr_auth_user'
 

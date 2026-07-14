@@ -9,7 +9,8 @@
  */
 
 const ENGINE_CONFIG = {
-    BASE_URL: 'http://localhost:5000',    // ← Fixed: was 5000
+    // If we're on port 3000 (Next.js), use the proxy. If on 4005, use direct.
+    BASE_URL: window.location.port === '3000' ? 'http://localhost:3000' : 'http://localhost:4005',
     AI_BASE_URL: 'http://localhost:8000', // FastAPI AI agents
     API_PREFIX: '/api',
     AUTH_STORAGE_KEY: 'tracr_auth_token'
@@ -38,15 +39,21 @@ class DashboardEngine {
         // 2. Connect Real-time Stream
         this.connectSocket();
 
-        // 3. Initial Data Fetch
-        try {
-            await this.refreshData();
-
-            // 4. Start Metric Polling every 10s
-            setInterval(() => this.refreshMetrics(), 10000);
-        } catch (err) {
-            console.error('Engine Init Error:', err);
+        // 3. Force Layout Initialization
+        if (typeof window.navigate === 'function') {
+            window.navigate('overview');
         }
+
+        // 4. Initial Data Fetch (Non-blocking)
+        this.refreshData().catch(err => {
+            console.warn('Initial data load failed, using shell layout.', err);
+            // Even if data fails, ensure visibility
+            const area = document.getElementById('content-area');
+            if (area) area.style.opacity = '1';
+        });
+
+        // 5. Start Metric Polling every 10s
+        setInterval(() => this.refreshMetrics(), 10000);
     }
 
     // ── Auth Header Builder ───────────────────────────────────────────────────
@@ -569,6 +576,13 @@ class DashboardEngine {
                     if (page === 'cases') this.refreshCases();
                     if (page === 'live') { this.refreshAlerts(); this.refreshMetrics(); }
                     if (page === 'overview') this.refreshData();
+                    
+                    // Trigger Tailwind to re-scan the new content
+                    if (window.tailwind) {
+                        try {
+                            window.tailwind.config = window.__twconfig || window.tailwind.config;
+                        } catch (e) {}
+                    }
                 }, 150);
             };
         }

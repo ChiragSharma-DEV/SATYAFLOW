@@ -272,10 +272,20 @@ export default function GlobalHeatmap({ onCountryClick }: { onCountryClick?: (is
                           onMouseEnter={() => { if (cData) setHoveredCountry(cData) }}
                           onMouseLeave={() => setHoveredCountry(null)}
                           onClick={() => {
-                            const iso2 = numericToIso2[numId]
-                            const name = numericToName[numId] || (geo.properties as any).name || numId
-                            if (iso2) setDrillCountry({ iso2, name })
-                            if (onCountryClick && countryIso) onCountryClick(countryIso)
+                            const rawId = String(geo.id || '');
+                            const paddedId = rawId.padStart(3, '0');
+                            // Handle various ID formats (numeric strings, padded strings, or ISO3)
+                            const iso2 = numericToIso2[rawId] || numericToIso2[paddedId] || (rawId === 'IND' ? 'in' : null);
+                            const name = numericToName[rawId] || numericToName[paddedId] || (geo.properties as any).name || rawId;
+                            
+                            console.log('🛰️ SATYA Discovery — Country Intercepted:', { rawId, iso2, name });
+                            
+                            if (iso2) {
+                              setDrillCountry({ iso2, name });
+                            } else {
+                              console.warn('⚠️ No drill-down mapping for:', rawId);
+                            }
+                            if (onCountryClick && countryIso) onCountryClick(countryIso);
                           }}
                         />
                       )

@@ -58,11 +58,25 @@ const transactionSchema = new mongoose.Schema(
         uppercase: true,
         match: /^[A-Z]{2}$/,
       },
+      sender_state: {
+        type: String,
+        uppercase: true,
+      },
       receiver_country: {
         type: String,
         required: true,
         uppercase: true,
         match: /^[A-Z]{2}$/,
+      },
+      receiver_state: {
+        type: String,
+        uppercase: true,
+      },
+      source_coords: {
+        type: [Number],
+      },
+      dest_coords: {
+        type: [Number],
       },
     },
     channel: {
@@ -81,7 +95,7 @@ const transactionSchema = new mongoose.Schema(
     },
     pattern_tag: {
       type: String,
-      enum: ["SMURFING", "CIRCULAR_TRADING", null],
+      enum: ["SMURFING", "CIRCULAR_TRADING", "CASH_TO_CRYPTO", null],
       default: null,
     },
     metadata: {

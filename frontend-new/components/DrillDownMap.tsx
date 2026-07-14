@@ -2,6 +2,16 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
+import { io } from 'socket.io-client'
+import TransactionArc from './TransactionArc'
+import * as L from 'leaflet'
+
+const STATE_CODE_TO_NAME: Record<string, string> = {
+  'MH': 'Maharashtra', 'DL': 'Delhi', 'KA': 'Karnataka', 'TN': 'Tamil Nadu',
+  'UP': 'Uttar Pradesh', 'GJ': 'Gujarat', 'WB': 'West Bengal', 'RJ': 'Rajasthan',
+  'AP': 'Andhra Pradesh', 'KL': 'Kerala', 'TG': 'Telangana', 'MP': 'Madhya Pradesh',
+  'BR': 'Bihar', 'PB': 'Punjab', 'HR': 'Haryana', 'OR': 'Odisha', 'AS': 'Assam'
+};
 
 // Bounding boxes per country for Leaflet flyToBounds
 const COUNTRY_BOUNDS: Record<string, [[number, number], [number, number]]> = {
@@ -58,6 +68,8 @@ const MOCK_STATE_NODES: Record<string, Array<{name: string; lat: number; lng: nu
     { name: 'Assam', lat: 26.20, lng: 92.93, isHighRisk: false, isHub: false },
     { name: 'Odisha', lat: 20.95, lng: 85.09, isHighRisk: false, isHub: false },
     { name: 'Bihar', lat: 25.09, lng: 85.31, isHighRisk: false, isHub: false },
+    { name: 'Andhra Pradesh', lat: 15.91, lng: 79.74, isHighRisk: false, isHub: false },
+    { name: 'Haryana', lat: 29.05, lng: 76.08, isHighRisk: false, isHub: false },
   ],
   cn: [
     { name: 'Shanghai', lat: 31.22, lng: 121.46, isHighRisk: true, isHub: true },
@@ -134,6 +146,24 @@ export default function DrillDownMap({ countryIso2, countryName, onBack }: Drill
   const mapRef = useRef<any>(null)
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const [isLoaded, setIsLoaded] = useState(false)
+  const [activeArcs, setActiveArcs] = useState<any[]>([])
+  const [pulses, setPulses] = useState<Record<string, boolean>>({})
+
+  const removeArc = (id: string) => {
+    setActiveArcs(prev => prev.filter(a => a.id !== id))
+  }
+
+  const triggerPulse = (id: string, end: { x: number; y: number }) => {
+    const pulseId = `${end.x}-${end.y}`
+    setPulses(prev => ({ ...prev, [pulseId]: true }))
+    setTimeout(() => {
+      setPulses(prev => {
+        const next = { ...prev }
+        delete next[pulseId]
+        return next
+      })
+    }, 1000)
+  }
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return
@@ -252,12 +282,12 @@ export default function DrillDownMap({ countryIso2, countryName, onBack }: Drill
             if (!src || !dst) return;
             
             // Render glow background layer
-            L.polyline([[src.lat, src.lng], [dst.lat, dst.lng]], {
+            const poly1 = L.polyline([[src.lat, src.lng], [dst.lat, dst.lng]], {
               color, weight: weight * 3.5, opacity: opacity * 0.25
             }).addTo(map)
 
             // Render primary sharply detailed foreground layer
-            L.polyline([[src.lat, src.lng], [dst.lat, dst.lng]], {
+            const poly2 = L.polyline([[src.lat, src.lng], [dst.lat, dst.lng]], {
               color, weight, opacity, dashArray,
               className: dashArray ? 'animated-edge-flow' : ''
             }).addTo(map)
@@ -268,43 +298,71 @@ export default function DrillDownMap({ countryIso2, countryName, onBack }: Drill
             
             const arrowHtml = `<div style="transform: rotate(${angle}deg); width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; opacity: ${opacity};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 4px ${color});"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>`
             const arrowIcon = L.divIcon({ className: '', html: arrowHtml, iconSize: [14, 14], iconAnchor: [7, 7] })
-            L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(map)
+            const marker = L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(map)
+            
+            return { poly1, poly2, marker }
           }
 
-          // ALGORITHM 1: CIRCULAR TRADING (Layering Ring)
-          const highRiskNodes = nodes.filter(n => n.isHighRisk)
-          if (highRiskNodes.length >= 2) {
-            for (let i = 0; i < highRiskNodes.length; i++) {
-              const src = highRiskNodes[i]
-              const dst = highRiskNodes[(i + 1) % highRiskNodes.length]
-              drawEdge(src, dst, '#ef4444', 2.5, '4 6', 0.9) // Red dashed ring (Circular Trading)
+          // LIVE SOCKET SUBSCRIPTION
+          const socket = io('http://localhost:4005', { transports: ['websocket'] });
+          socket.on('transaction:saved', (tx: any) => {
+            if (!tx.geolocation || !tx.geolocation.sender_state || !tx.geolocation.receiver_state) return;
+            
+            const senderName = STATE_CODE_TO_NAME[tx.geolocation.sender_state];
+            const receiverName = STATE_CODE_TO_NAME[tx.geolocation.receiver_state];
+            
+            const src = nodes.find((n: any) => n.name === senderName);
+            const dst = nodes.find((n: any) => n.name === receiverName);
+            
+            if (src && dst && src !== dst) {
+              const isSmurfing = tx.pattern_tag === 'SMURFING';
+              const isCircular = tx.pattern_tag === 'CIRCULAR_TRADING';
+              const isHighRisk = isSmurfing || isCircular;
+              
+              const color = isCircular ? '#ef4444' : (isSmurfing ? '#8b5cf6' : '#10b981');
+              const weight = isHighRisk ? 2.5 : 1.5;
+              const dash = isCircular ? '4 6' : undefined;
+              
+              const edge = drawEdge(src, dst, color, weight, dash, 0.9);
+              if (edge) {
+                 setTimeout(() => {
+                    if (destroyed) return;
+                    map.removeLayer(edge.poly1);
+                    map.removeLayer(edge.poly2);
+                    map.removeLayer(edge.marker);
+                 }, 2500); // Live flow disappears after 2.5 seconds
+              }
             }
-          }
+          });
+          socket.on('new_fraud_transaction', (data: any) => {
+            // Hyper-defensive check: Ensure map is not just non-null, but still attached to DOM
+            if (destroyed || !mapRef.current || !mapRef.current.getContainer()) return;
+            
+            const isValidCoord = (c: any) => 
+              Array.isArray(c) && 
+              c.length === 2 && 
+              typeof c[0] === 'number' && 
+              typeof c[1] === 'number' &&
+              !isNaN(c[0]) && !isNaN(c[1]);
 
-          // ALGORITHM 2: SMURFING (Structuring into Hub)
-          const originNode = nodes.find(n => !n.isHighRisk && !n.isHub)
-          const hubNode = nodes.find(n => n.isHub) || nodes[0]
-          const smurfs = nodes.filter(n => !n.isHighRisk && n !== originNode && n !== hubNode)
+            if (!isValidCoord(data.source_coords) || !isValidCoord(data.dest_coords)) return;
+            
+            try {
+              const start = mapRef.current.latLngToContainerPoint(data.source_coords);
+              const end = mapRef.current.latLngToContainerPoint(data.dest_coords);
+              
+              if (!start || isNaN(start.x) || isNaN(start.y) || isNaN(end.x) || isNaN(end.y)) return;
 
-          if (originNode && hubNode && smurfs.length > 0) {
-            smurfs.forEach(smurf => {
-              // Origin -> Smurf (Placement)
-              drawEdge(originNode, smurf, '#3b82f6', 1.5, '2 4', 0.6) 
-              // Smurf -> Hub (Integration)
-              drawEdge(smurf, hubNode, '#8b5cf6', 2, undefined, 0.9) 
-            })
-          }
-
-          // Fallback connection for remaining disconnected nodes
-          const connected = new Set([...highRiskNodes, originNode, hubNode, ...smurfs])
-          nodes.forEach(n => {
-            if (!connected.has(n)) {
-               drawEdge(n, hubNode, '#10b981', 1.5, undefined, 0.7)
+              const id = `arc-${Date.now()}-${Math.random()}`;
+              setActiveArcs(prev => [...prev.slice(-10), { id, start, end }]);
+            } catch (err) {
+              // Fail silently: common during rapid zoom/pan or unmount sequences
             }
-          })
+          });
 
           // Draw DFS circle markers
           nodes.forEach((node, idx) => {
+            if (!node || typeof node.lat !== 'number' || typeof node.lng !== 'number') return;
             const color = node.isHighRisk ? '#ef4444' : (node.isHub ? '#3b82f6' : '#8b5cf6')
             const size = node.isHub ? 14 : (node.isHighRisk ? 12 : 8)
             const pulseRing = node.isHighRisk || node.isHub
@@ -316,11 +374,15 @@ export default function DrillDownMap({ countryIso2, countryName, onBack }: Drill
               iconAnchor: [size * 1.5, size * 1.5],
             })
 
-            const marker = L.marker([node.lat, node.lng], { icon }).addTo(map)
-            marker.bindPopup(
-              buildPopupHtml(node.name, idx, color, node.isHighRisk, node.isHub),
-              { className: 'leaflet-dark-popup', maxWidth: 220 }
-            )
+            try {
+               const marker = L.marker([node.lat, node.lng], { icon }).addTo(map)
+               marker.bindPopup(
+                 buildPopupHtml(node.name, idx, color, node.isHighRisk, node.isHub),
+                 { className: 'leaflet-dark-popup', maxWidth: 220 }
+               )
+            } catch (markerErr) {
+               console.error("Failed to render node marker:", node.name, markerErr);
+            }
           })
 
           setIsLoaded(true)
@@ -333,6 +395,11 @@ export default function DrillDownMap({ countryIso2, countryName, onBack }: Drill
         mapRef.current.remove()
         mapRef.current = null
       }
+      setTimeout(() => {
+        // Destroy socket when component unmounts to prevent memory leaks
+        // @ts-ignore
+        if (typeof socket !== 'undefined') socket.disconnect();
+      }, 0);
     }
   }, [countryIso2])
 
@@ -370,6 +437,49 @@ export default function DrillDownMap({ countryIso2, countryName, onBack }: Drill
 
       {/* Map canvas */}
       <div ref={mapContainerRef} className="w-full h-full" style={{ minHeight: 400, zIndex: 1 }} />
+
+      {/* Real-time Fraud Arcs Layer */}
+      <svg 
+        className="absolute inset-0 w-full h-full pointer-events-none" 
+        style={{ zIndex: 100 }}
+      >
+        <defs>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+        {activeArcs.map(arc => (
+          <TransactionArc 
+            key={arc.id}
+            id={arc.id}
+            start={arc.start}
+            end={arc.end}
+            onComplete={removeArc}
+            onArrival={triggerPulse}
+          />
+        ))}
+        
+        {/* Destination Pulses (Ripple Effect) */}
+        {Object.entries(pulses).map(([id, active]) => {
+          if (!active) return null;
+          const [x, y] = id.split('-').map(Number);
+          return (
+            <motion.circle
+              key={id}
+              cx={x}
+              cy={y}
+              r={0}
+              initial={{ r: 0, opacity: 0.8 }}
+              animate={{ r: 40, opacity: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              fill="none"
+              stroke="#FF0000"
+              strokeWidth="2"
+            />
+          );
+        })}
+      </svg>
 
       {/* Loading spinner overlay */}
       <AnimatePresence>

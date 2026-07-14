@@ -1,5 +1,15 @@
 require("dotenv").config();
 
+// ── Crash Guard ──────────────────────────────────────────────────────────────
+// Prevent unhandled async errors in the detection pipeline from killing the process
+process.on("unhandledRejection", (reason) => {
+    console.error("unhandled_rejection", { message: reason?.message || reason });
+});
+process.on("uncaughtException", (err) => {
+    console.error("uncaught_exception", { message: err.message, stack: err.stack });
+});
+
+
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
@@ -70,34 +80,83 @@ async function seedDemoUsers() {
 }
 
 
-async function createServer() {
+async function connectMongo() {
     const mongoUri = process.env.MONGO_URI || "mongodb://localhost:27017/intelligent_aml";
-    const port = Number(process.env.PORT || 3000);
-
     try {
         await mongoose.connect(mongoUri, {
             maxPoolSize: 10,
-            serverSelectionTimeoutMS: 5000,
+            serverSelectionTimeoutMS: 8000,
             socketTimeoutMS: 45000,
+            connectTimeoutMS: 10000,
+            retryWrites: true,
         });
         console.log("Connected to primary MongoDB.");
+        return "atlas";
     } catch (dbError) {
-        console.warn("Failed to connect to primary MongoDB, falling back to local MemoryServer:", dbError.message);
-        const { MongoMemoryServer } = require("mongodb-memory-server");
-        const mongoServer = await MongoMemoryServer.create();
-        const fallbackUri = mongoServer.getUri();
-        await mongoose.connect(fallbackUri, {
-            maxPoolSize: 10,
-            serverSelectionTimeoutMS: 5000,
-            socketTimeoutMS: 45000,
-        });
-        console.log("Connected to fallback memory MongoDB.");
+        console.warn("Primary MongoDB failed, falling back to MemoryServer:", dbError.message);
+        return null;
+    }
+}
+
+async function connectMemory() {
+    const { MongoMemoryServer } = require("mongodb-memory-server");
+    const mongoServer = await MongoMemoryServer.create();
+    const fallbackUri = mongoServer.getUri();
+    await mongoose.connect(fallbackUri, {
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 5000,
+    });
+    console.log("Connected to fallback memory MongoDB.");
+    return mongoServer;
+}
+
+async function createServer() {
+    const port = Number(process.env.PORT || 3000);
+    let memoryServerInstance = null;
+
+    // ── MongoDB connection with full-startup fallback ─────────────────────────
+    // Atlas may accept the socket but then ECONNRESET mid-startup (IP whitelist
+    // race / network blip). We catch that and fall back gracefully.
+    let connected = await connectMongo();
+    if (!connected) {
+        memoryServerInstance = await connectMemory();
     }
 
+    // Guard against Atlas dropping the connection AFTER initial connect
+    mongoose.connection.on("error", async (err) => {
+        console.error("mongoose_connection_error", { message: err.message, code: err.code });
+        if (mongoose.connection.readyState !== 1 && !memoryServerInstance) {
+            console.warn("Atlas connection lost — attempting MemoryServer fallback...");
+            try {
+                await mongoose.disconnect();
+                memoryServerInstance = await connectMemory();
+                console.log("Switched to MemoryServer after Atlas drop.");
+            } catch (fallbackErr) {
+                console.error("MemoryServer fallback failed:", fallbackErr.message);
+            }
+        }
+    });
+
     // Always ensure demo users exist (Atlas or in-memory)
-    await seedDemoUsers();
-    await seedDefaultConfig();
-    await thresholdConfig.initialize();
+    // Wrapped in try/catch: if Atlas drops mid-startup (ECONNRESET), we log
+    // and continue — a MemoryServer reconnect is handled by the error listener above.
+    try {
+        await seedDemoUsers();
+        await seedDefaultConfig();
+        await thresholdConfig.initialize();
+    } catch (seedErr) {
+        console.warn("seed_or_init_failed (non-fatal):", seedErr.message);
+        // If Atlas dropped and we haven't switched to memory yet, do it now
+        if (mongoose.connection.readyState !== 1 && !memoryServerInstance) {
+            console.warn("Switching to MemoryServer after seed failure...");
+            await mongoose.disconnect().catch(() => {});
+            memoryServerInstance = await connectMemory();
+            // Retry seeding on the memory db
+            await seedDemoUsers().catch((e) => console.warn("memory seed_users skipped:", e.message));
+            await seedDefaultConfig().catch((e) => console.warn("memory seed_config skipped:", e.message));
+            await thresholdConfig.initialize().catch((e) => console.warn("memory threshold_init skipped:", e.message));
+        }
+    }
 
     const app = express();
     const httpServer = http.createServer(app);
@@ -185,8 +244,12 @@ async function createServer() {
     socketGateway.start();
 
     eventBus.on("transaction:saved", async (tx) => {
-        await behavioralProfiler.initializeBaseline(tx.sender_account_id);
-        await behavioralProfiler.updateBaseline(tx.sender_account_id);
+        try {
+            await behavioralProfiler.initializeBaseline(tx.sender_account_id);
+            await behavioralProfiler.updateBaseline(tx.sender_account_id);
+        } catch (err) {
+            console.error("behavioral_profiler_error", { message: err.message, sender: tx.sender_account_id });
+        }
     });
 
     orchestrator.start();

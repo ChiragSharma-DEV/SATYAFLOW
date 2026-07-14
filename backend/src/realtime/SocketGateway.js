@@ -111,6 +111,25 @@ class SocketGateway {
     }
 
     this.io.emit("alert:new", alertPayload);
+
+    // If it's a high-risk transaction or has a specific fraud pattern, emit for the map arcs
+    const isFraud = alertPayload.risk_tier === 'HIGH' || ['SMURFING', 'CIRCULAR_TRADING'].includes(alertPayload.pattern_type);
+    
+    if (isFraud && alertPayload.metadata?.geolocation) {
+      const geo = alertPayload.metadata.geolocation;
+      const isValid = (c) => Array.isArray(c) && c.length === 2 && typeof c[0] === 'number' && typeof c[1] === 'number';
+      
+      if (isValid(geo.source_coords) && isValid(geo.dest_coords)) {
+         this.io.emit("new_fraud_transaction", {
+            source: geo.sender_state,
+            dest: geo.receiver_state,
+            source_coords: geo.source_coords,
+            dest_coords: geo.dest_coords,
+            amount: alertPayload.amount || 0,
+            timestamp: new Date().toISOString()
+         });
+      }
+    }
   }
 
   onAlertUpdated(payload) {
