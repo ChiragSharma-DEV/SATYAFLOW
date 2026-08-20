@@ -12,7 +12,7 @@ import {
   Legend,
 } from 'recharts'
 
-const SOCKET_URL = 'http://localhost:5000'
+const SOCKET_URL = typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}` : 'http://localhost:3000'
 const MAX_POINTS = 30
 
 function makePoint(volume = 0, alerts = 0) {

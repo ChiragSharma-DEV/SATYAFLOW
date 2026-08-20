@@ -90,6 +90,10 @@ const alertSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
   },
   {
     versionKey: false,

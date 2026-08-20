@@ -14,8 +14,8 @@ function createTransactionRoutes({
 } = {}) {
     const router = express.Router();
 
-    const ingestMiddlewares = jwtMiddleware ? [jwtMiddleware] : [];
-    router.post("/ingest", ...ingestMiddlewares, async (req, res) => {
+    // /ingest is an internal pipeline endpoint used by the simulator — no JWT required
+    router.post("/ingest", async (req, res) => {
         const validation = validator.validate(req.body);
         if (!validation.valid) {
             return res.status(400).json({ error: "validation_failed", details: validation.errors });

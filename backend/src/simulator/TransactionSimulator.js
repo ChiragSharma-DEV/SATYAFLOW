@@ -3,6 +3,35 @@ const { randomUUID } = require("crypto");
 const TX_TYPES = ["WIRE", "ACH", "CASH", "CRYPTO"];
 const CHANNELS = ["MOBILE", "BRANCH", "ATM", "ONLINE"];
 const COUNTRIES = ["US", "IN", "GB", "SG", "AE", "MX", "DE", "JP", "IR", "KP", "MM"];
+const INDIAN_STATES = ["MH", "DL", "KA", "TN", "UP", "GJ", "WB", "RJ", "AP", "KL", "TG", "MP", "BR", "PB", "HR", "OR", "AS"];
+
+const STATE_NAME_MAPPING = {
+    'MH': 'Maharashtra', 'DL': 'Delhi', 'KA': 'Karnataka', 'TN': 'Tamil Nadu',
+    'UP': 'Uttar Pradesh', 'GJ': 'Gujarat', 'WB': 'West Bengal', 'RJ': 'Rajasthan',
+    'AP': 'Andhra Pradesh', 'KL': 'Kerala', 'TG': 'Telangana', 'MP': 'Madhya Pradesh',
+    'BR': 'Bihar', 'PB': 'Punjab', 'HR': 'Haryana', 'OR': 'Odisha', 'AS': 'Assam'
+};
+
+const STATE_COORDS = {
+    "Maharashtra": [19.75, 75.71],
+    "Delhi": [28.65, 77.22],
+    "Karnataka": [15.31, 75.71],
+    "Gujarat": [22.25, 71.19],
+    "Tamil Nadu": [11.12, 78.65],
+    "Kerala": [10.85, 76.27],
+    "Rajasthan": [27.02, 74.21],
+    "Punjab": [31.14, 75.34],
+    "Uttar Pradesh": [26.84, 80.94],
+    "Telangana": [18.11, 79.01],
+    "West Bengal": [22.98, 87.85],
+    "Madhya Pradesh": [22.97, 78.65],
+    "Assam": [26.20, 92.93],
+    "Odisha": [20.95, 85.09],
+    "Bihar": [25.09, 85.31],
+    "Andhra Pradesh": [15.91, 79.74],
+    "Haryana": [29.05, 76.08],
+};
+
 
 class TransactionSimulator {
     constructor({
@@ -11,6 +40,7 @@ class TransactionSimulator {
         smurfingEnabled = true,
         circularEnabled = true,
         circularWindowHours = 72,
+        maxConcurrent = 50,
         logger = console,
     } = {}) {
         this.ingestUrl = ingestUrl;
@@ -18,8 +48,10 @@ class TransactionSimulator {
         this.smurfingEnabled = smurfingEnabled;
         this.circularEnabled = circularEnabled;
         this.circularWindowHours = circularWindowHours;
+        this.maxConcurrent = maxConcurrent;
         this.logger = logger;
         this.token = null;
+        this._inFlight = 0;  // concurrency counter
 
         this.interval = null;
     }
@@ -50,29 +82,25 @@ class TransactionSimulator {
     }
 
     async emitTick() {
-        const tx = this.generateTransaction();
-        await this.postTransaction(tx);
+        // We fire these concurrently to avoid sequential blocking at high TPS
+        const tasks = [this.postTransaction(this.generateTransaction())];
 
         if (this.smurfingEnabled && Math.random() < 0.03) {
             const cluster = this.generateSmurfingCluster();
-            for (const item of cluster) {
-                await this.postTransaction(item);
-            }
+            tasks.push(...cluster.map(item => this.postTransaction(item)));
         }
 
         if (this.circularEnabled && Math.random() < 0.02) {
             const chain = this.generateCircularChain();
-            for (const item of chain) {
-                await this.postTransaction(item);
-            }
+            tasks.push(...chain.map(item => this.postTransaction(item)));
         }
 
         if (Math.random() < 0.02) {
             const chain = this.generateCashToCryptoChain();
-            for (const item of chain) {
-                await this.postTransaction(item);
-            }
+            tasks.push(...chain.map(item => this.postTransaction(item)));
         }
+
+        await Promise.allSettled(tasks);
     }
 
     generateTransaction() {
@@ -93,10 +121,7 @@ class TransactionSimulator {
             currency: "USD",
             timestamp: new Date().toISOString(),
             transaction_type: this.#pick(TX_TYPES),
-            geolocation: {
-                sender_country: this.#pick(COUNTRIES),
-                receiver_country: this.#pick(COUNTRIES),
-            },
+            geolocation: this.#generateGeolocation(),
             channel: this.#pick(CHANNELS),
             device_id: this.#deviceId(),
             is_synthetic: true,
@@ -124,10 +149,7 @@ class TransactionSimulator {
                 currency: "USD",
                 timestamp: new Date(start + this.#randInt(0, 60 * 60 * 1000)).toISOString(),
                 transaction_type: this.#pick(TX_TYPES),
-                geolocation: {
-                    sender_country: this.#pick(COUNTRIES),
-                    receiver_country: this.#pick(["IR", "KP", "MM"]),
-                },
+                geolocation: this.#generateFraudGeolocation(),
                 channel: this.#pick(CHANNELS),
                 device_id: this.#deviceId(),
                 is_synthetic: true,
@@ -166,10 +188,7 @@ class TransactionSimulator {
                 currency: "USD",
                 timestamp: new Date(start + this.#randInt(0, maxOffsetMs)).toISOString(),
                 transaction_type: this.#pick(TX_TYPES),
-                geolocation: {
-                    sender_country: this.#pick(COUNTRIES),
-                    receiver_country: this.#pick(["IR", "KP", "MM"]),
-                },
+                geolocation: this.#generateFraudGeolocation(),
                 channel: this.#pick(CHANNELS),
                 device_id: this.#deviceId(),
                 is_synthetic: true,
@@ -202,10 +221,7 @@ class TransactionSimulator {
                 currency: "USD",
                 timestamp: new Date(start).toISOString(),
                 transaction_type: "CASH",
-                geolocation: {
-                    sender_country: this.#pick(COUNTRIES),
-                    receiver_country: this.#pick(COUNTRIES),
-                },
+                geolocation: this.#generateGeolocation(),
                 channel: "BRANCH",
                 device_id: this.#deviceId(),
                 is_synthetic: true,
@@ -220,10 +236,7 @@ class TransactionSimulator {
                 currency: "USD",
                 timestamp: new Date(start + this.#randInt(1000 * 60, 1000 * 60 * 60 * 2)).toISOString(),
                 transaction_type: "CRYPTO",
-                geolocation: {
-                    sender_country: this.#pick(COUNTRIES),
-                    receiver_country: this.#pick(COUNTRIES),
-                },
+                geolocation: this.#generateGeolocation(),
                 channel: "ONLINE",
                 device_id: this.#deviceId(),
                 is_synthetic: true,
@@ -234,6 +247,16 @@ class TransactionSimulator {
     }
 
     async postTransaction(tx) {
+        // Drop request if backend is already saturated
+        if (this._inFlight >= this.maxConcurrent) {
+            this.logger.info("simulator_backpressure", {
+                transaction_id: tx.transaction_id,
+                in_flight: this._inFlight,
+            });
+            return;
+        }
+
+        this._inFlight++;
         const headers = { "Content-Type": "application/json" };
         if (this.token) {
             headers["Authorization"] = `Bearer ${this.token}`;
@@ -242,7 +265,7 @@ class TransactionSimulator {
         try {
             // Added timeout to prevent simulator hanging on slow backend
             const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 5000);
+            const timeout = setTimeout(() => controller.abort(), 15000); // 15s covers Atlas latency + detection
 
             const response = await fetch(this.ingestUrl, {
                 method: "POST",
@@ -264,6 +287,8 @@ class TransactionSimulator {
                 transaction_id: tx.transaction_id,
                 message: err.message
             });
+        } finally {
+            this._inFlight--;
         }
     }
 
@@ -280,6 +305,50 @@ class TransactionSimulator {
 
     #deviceId() {
         return `DEV-${this.#randInt(100000, 999999)}`;
+    }
+
+    #generateGeolocation(forcedReceiverCountry) {
+        const senderCountry = this.#pick(COUNTRIES);
+        const receiverCountry = forcedReceiverCountry || this.#pick(COUNTRIES);
+        const geo = { sender_country: senderCountry, receiver_country: receiverCountry };
+
+        if (senderCountry === "IN") {
+            geo.sender_state = this.#pick(INDIAN_STATES);
+            const stateName = STATE_NAME_MAPPING[geo.sender_state];
+            geo.source_coords = STATE_COORDS[stateName];
+        }
+        if (receiverCountry === "IN") {
+            geo.receiver_state = this.#pick(INDIAN_STATES);
+            const stateName = STATE_NAME_MAPPING[geo.receiver_state];
+            geo.dest_coords = STATE_COORDS[stateName];
+        }
+        return geo;
+    }
+
+    #generateFraudGeolocation() {
+        // 75% chance of domestic (India) fraud so it readily appears on the drill-down map
+        if (Math.random() < 0.75) {
+            const sender_state = this.#pick(INDIAN_STATES);
+            let receiver_state = this.#pick(INDIAN_STATES);
+            
+            // Ensure source and destination are distinct for fraud
+            while (receiver_state === sender_state) {
+                receiver_state = this.#pick(INDIAN_STATES);
+            }
+
+            const senderName = STATE_NAME_MAPPING[sender_state];
+            const receiverName = STATE_NAME_MAPPING[receiver_state];
+
+            return {
+                sender_country: "IN",
+                receiver_country: "IN",
+                sender_state: sender_state,
+                receiver_state: receiver_state,
+                source_coords: STATE_COORDS[senderName],
+                dest_coords: STATE_COORDS[receiverName]
+            };
+        }
+        return this.#generateGeolocation(this.#pick(["IR", "KP", "MM"]));
     }
 
     #pick(values) {

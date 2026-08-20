@@ -3,6 +3,7 @@ backend/node_modules
 .codex/
 .vscode/
 .github/
-frontend/node_modules
+frontend-new/node_modules
 backend/venv
 backend/ai_agents/venv
+.video
