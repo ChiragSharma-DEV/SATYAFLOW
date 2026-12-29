@@ -14,6 +14,14 @@ describe("BehavioralProfiler property tests", () => {
                     findOne: ({ account_id }) => ({
                         lean: async () => store.get(account_id) || null,
                     }),
+                    findOneAndUpdate: ({ account_id }, update, options = {}) => ({
+                        lean: async () => {
+                            if (!store.has(account_id) && options.upsert && update?.$setOnInsert) {
+                                store.set(account_id, update.$setOnInsert);
+                            }
+                            return store.get(account_id) || null;
+                        },
+                    }),
                     create: async (doc) => {
                         store.set(doc.account_id, doc);
                         return doc;

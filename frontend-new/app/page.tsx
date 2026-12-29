@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 
-const API_BASE = 'http://localhost:3000'
+const API_BASE = ''
 const TOKEN_KEY = 'tracr_auth_token'
 const USER_KEY = 'tracr_auth_user'
 
@@ -153,7 +153,7 @@ export default function HomePage() {
            initial={{ opacity: 0, scale: 0.95, y: 20 }}
            animate={{ opacity: 1, scale: 1, y: 0 }}
            transition={{ delay: 0.2, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-           className="relative w-[90%] max-w-[400px] p-8 sm:p-10 rounded-[28px] border border-white/[0.08] backdrop-blur-[40px] bg-white/[0.02] shadow-[0_24px_80px_rgba(0,0,0,0.7)] pointer-events-auto"
+           className="relative w-[90%] max-w-[420px] p-10 sm:p-12 rounded-[28px] border border-white/[0.08] backdrop-blur-[40px] bg-white/[0.02] shadow-[0_24px_80px_rgba(0,0,0,0.7)] pointer-events-auto"
         >
           <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-tr from-transparent via-white/[0.02] to-transparent pointer-events-none rounded-[28px] z-0" />
 

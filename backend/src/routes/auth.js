@@ -3,8 +3,9 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-function createAuthRoutes({ userModel = User, auditLogger = null, jwtSecret = process.env.JWT_SECRET } = {}) {
+function createAuthRoutes({ userModel = User, auditLogger = null, jwtSecret = process.env.JWT_SECRET, jwtMiddleware = null } = {}) {
     const router = express.Router();
+    const optionalAuth = typeof jwtMiddleware === "function" ? jwtMiddleware : (_req, _res, next) => next();
 
     router.post("/login", async (req, res) => {
         const { username, password } = req.body || {};
@@ -47,6 +48,10 @@ function createAuthRoutes({ userModel = User, auditLogger = null, jwtSecret = pr
             return res.status(401).json({ error: "unauthorized" });
         }
 
+        if (!jwtSecret) {
+            return res.status(500).json({ error: "jwt_secret_not_configured" });
+        }
+
         const token = jwt.sign(
             { user_id: user.user_id, role: user.role },
             jwtSecret,
@@ -68,7 +73,7 @@ function createAuthRoutes({ userModel = User, auditLogger = null, jwtSecret = pr
         return res.json({ token, user: { user_id: user.user_id, role: user.role } });
     });
 
-    router.post("/logout", async (req, res) => {
+    router.post("/logout", optionalAuth, async (req, res) => {
         if (auditLogger) {
             await auditLogger.log({
                 userId: req.user?.user_id || "UNKNOWN",

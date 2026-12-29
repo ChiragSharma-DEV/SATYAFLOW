@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { motion, AnimatePresence } from 'framer-motion'
+import { io } from 'socket.io-client'
 import { Activity, ShieldAlert, Network, ArrowLeft, FileDown, Download, Wallet, Fingerprint, Search } from 'lucide-react'
 
 const GlobalHeatmap = dynamic(() => import('@/components/GlobalHeatmap'), { 
@@ -45,7 +47,7 @@ export default function AnalysisPage() {
   useEffect(() => {
     const fetchAlerts = async () => {
       try {
-        const res = await fetch('http://localhost:3000/api/alerts?limit=10');
+        const res = await fetch('/api/alerts?limit=10');
         const data = await res.json();
         if (data.items) {
           setAlerts(data.items);
@@ -59,7 +61,7 @@ export default function AnalysisPage() {
     fetchAlerts();
 
     // Setup Socket.io
-    const socket = (window as any).io('http://localhost:3000', {
+    const socket = io(window.location.origin, {
       transports: ['websocket'],
       auth: { role: 'ADMIN' }
     });

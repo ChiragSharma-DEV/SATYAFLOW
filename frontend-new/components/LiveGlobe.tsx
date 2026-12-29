@@ -193,14 +193,6 @@ export default function LiveGlobe() {
                 return next;
             });
 
-            setEdges(prev => {
-                const edgeId = `${senderId}->${receiverId}`;
-                const next = { ...prev };
-                // We rely on nodes being updated first or concurrently. 
-                // In this state batch, we can assume the jittered coords are available if we do it carefully.
-                // However, setNodes and setEdges are async. We'll use the calculated ones.
-            });
-
             // Refined edge update to use current jittered coords or existing ones
             setEdges(prev => {
                 const edgeId = `${senderId}->${receiverId}`;

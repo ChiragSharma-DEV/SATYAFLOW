@@ -1,0 +1,489 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SATYA FLOW — Landing Page Dark Glass Theme
+   Matches frontend-new/app/globals.css & app/page.tsx aesthetic:
+   Deep Minimalist Dark (#050505 / #0E0E11 / #14151A),
+   frosted obsidian glass, hairline borders, Indigo/Cyan/Mint/Coral accents
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  color-scheme: dark;
+
+  /* Landing page core tokens */
+  --bg-primary: #050505;
+  --bg-secondary: #0E0E11;
+  --bg-tertiary: #14151A;
+
+  --accent-primary: #6366F1;
+  --accent-cyan: #22D3EE;
+  --accent-safe: #34D399;
+  --accent-alert: #FB7185;
+
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg-hover: rgba(255, 255, 255, 0.06);
+  --glass-border-hover: rgba(255, 255, 255, 0.14);
+
+  --glow-indigo: 0 0 40px rgba(99, 102, 241, 0.15), 0 0 100px rgba(99, 102, 241, 0.05);
+  --glow-safe: 0 0 30px rgba(52, 211, 153, 0.15);
+  --glow-alert: 0 0 40px rgba(251, 113, 133, 0.2);
+
+  /* Override Tailwind v4 Material tokens so every semantic class re-themes automatically */
+  --color-surface: #050505;
+  --color-background: #050505;
+  --color-surface-bright: #0E0E11;
+  --color-surface-dim: #050505;
+  --color-surface-container-lowest: #0E0E11;
+  --color-surface-container-low: #121318;
+  --color-surface-container: #16171E;
+  --color-surface-container-high: #1C1D26;
+  --color-surface-container-highest: #23242F;
+  --color-surface-variant: #1C1D26;
+
+  --color-on-surface: #F1F1F4;
+  --color-on-background: #F1F1F4;
+  --color-on-surface-variant: #A1A1AA;
+  --color-outline: #52525B;
+  --color-outline-variant: rgba(255, 255, 255, 0.09);
+
+  --color-primary: #6366F1;
+  --color-primary-container: #4F46E5;
+  --color-primary-fixed: rgba(99, 102, 241, 0.16);
+  --color-primary-fixed-dim: #818CF8;
+  --color-on-primary: #FFFFFF;
+  --color-on-primary-container: #E0E7FF;
+  --color-on-primary-fixed: #C7D2FE;
+  --color-on-primary-fixed-variant: #A5B4FC;
+
+  --color-secondary: #22D3EE;
+  --color-secondary-container: rgba(34, 211, 238, 0.16);
+  --color-secondary-fixed: rgba(34, 211, 238, 0.12);
+  --color-secondary-fixed-dim: #67E8F9;
+  --color-on-secondary: #050505;
+  --color-on-secondary-container: #CFFAFE;
+  --color-on-secondary-fixed: #CFFAFE;
+  --color-on-secondary-fixed-variant: #22D3EE;
+
+  --color-tertiary: #34D399;
+  --color-tertiary-container: rgba(52, 211, 153, 0.14);
+  --color-tertiary-fixed: rgba(52, 211, 153, 0.12);
+  --color-tertiary-fixed-dim: #6EE7B7;
+  --color-on-tertiary: #050505;
+  --color-on-tertiary-container: #D1FAE5;
+  --color-on-tertiary-fixed: #D1FAE5;
+  --color-on-tertiary-fixed-variant: #34D399;
+
+  --color-error: #FB7185;
+  --color-error-container: rgba(251, 113, 133, 0.14);
+  --color-on-error: #050505;
+  --color-on-error-container: #FECDD3;
+}
+
+/* ── Global Canvas with Landing Page Mesh + Subtle Grid ── */
+html, body {
+  background-color: var(--bg-primary) !important;
+  color: #F1F1F4 !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 50% at 50% -15%, rgba(99, 102, 241, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 45% at 85% 85%, rgba(34, 211, 238, 0.06) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 15% 75%, rgba(99, 102, 241, 0.05) 0%, transparent 50%),
+    #050505;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 90%);
+}
+
+/* ── Minimalist Landing Page Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272A;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3F3F46;
+}
+
+/* ── Floating Glass Sidebar ── */
+#sidebar {
+  background: rgba(14, 14, 17, 0.78) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+#sidebar .nav-link {
+  color: #A1A1AA !important;
+  border: 1px solid transparent;
+}
+
+#sidebar .nav-link:hover {
+  color: #F1F1F4 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+#sidebar .nav-active,
+#sidebar .nav-link.nav-active {
+  color: #FFFFFF !important;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(79, 70, 229, 0.12)) !important;
+  border: 1px solid rgba(99, 102, 241, 0.35) !important;
+  box-shadow: 0 0 24px rgba(99, 102, 241, 0.18);
+}
+
+#sidebar .nav-active .material-symbols-outlined {
+  color: #818CF8 !important;
+}
+
+#toggle-sidebar-btn {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #A1A1AA !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+#toggle-sidebar-btn:hover {
+  background: rgba(99, 102, 241, 0.16) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+/* ── Glass Top Header ── */
+#main-header {
+  background: rgba(5, 5, 5, 0.65) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+#global-search {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F1F1F4 !important;
+}
+#global-search::placeholder {
+  color: #71717A !important;
+}
+#global-search:focus {
+  border-color: rgba(99, 102, 241, 0.5) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+}
+
+/* ── Headings with Landing-Page Silver Gradient ── */
+#content-area h2 {
+  background: linear-gradient(180deg, #FFFFFF 0%, #B4B4BD 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.025em;
+}
+
+/* ── Glass Panel & Hardcoded Light Surfaces → Obsidian Glass ── */
+.glass-panel {
+  background: rgba(14, 14, 17, 0.72) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.graph-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) !important;
+  background-size: 32px 32px;
+}
+
+/* Override light Tailwind surface utilities inside app.html */
+.bg-white,
+.bg-white\/90,
+.bg-white\/80,
+.bg-white\/70,
+.bg-white\/60,
+.bg-white\/50 {
+  background-color: rgba(14, 14, 17, 0.72) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.bg-slate-50,
+.bg-slate-50\/80,
+.bg-slate-50\/50 {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+.bg-slate-100,
+.bg-slate-100\/80,
+.bg-slate-100\/50 {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+.bg-slate-200,
+.bg-slate-200\/50,
+.bg-slate-200\/60 {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.bg-indigo-50,
+.bg-indigo-50\/70,
+.bg-indigo-50\/50 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+
+.bg-emerald-50 {
+  background-color: rgba(52, 211, 153, 0.12) !important;
+}
+
+.bg-amber-50 {
+  background-color: rgba(251, 191, 36, 0.12) !important;
+}
+
+.bg-red-50,
+.bg-rose-50 {
+  background-color: rgba(251, 113, 133, 0.12) !important;
+}
+
+/* Borders */
+.border-slate-50,
+.border-slate-100,
+.border-slate-200,
+.border-slate-200\/60,
+.border-slate-200\/50,
+.border-slate-300,
+.border-white {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.divide-slate-100 > :not(:first-child),
+.divide-slate-200 > :not(:first-child) {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Shadows — subtle deep dark elevation instead of washed-out gray */
+.shadow-sm,
+.shadow,
+.shadow-md,
+.shadow-lg,
+.shadow-xl,
+.shadow-2xl,
+.shadow-slate-200\/80 {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Text colors */
+.text-slate-900,
+.text-slate-800,
+.text-gray-900,
+.text-gray-800 {
+  color: #F1F1F4 !important;
+}
+
+.text-slate-700,
+.text-slate-600,
+.text-gray-700,
+.text-gray-600 {
+  color: #D4D4D8 !important;
+}
+
+.text-slate-500,
+.text-gray-500 {
+  color: #A1A1AA !important;
+}
+
+.text-slate-400,
+.text-gray-400 {
+  color: #71717A !important;
+}
+
+.text-indigo-600,
+.text-indigo-700 {
+  color: #818CF8 !important;
+}
+
+.text-emerald-600,
+.text-emerald-700 {
+  color: #34D399 !important;
+}
+
+.text-amber-600,
+.text-amber-700 {
+  color: #FBBF24 !important;
+}
+
+.text-red-600,
+.text-red-700,
+.text-rose-600 {
+  color: #FB7185 !important;
+}
+
+/* Keep solid button labels crisp white */
+.bg-primary,
+.bg-indigo-600,
+.bg-micro-gradient {
+  color: #FFFFFF !important;
+}
+
+.bg-micro-gradient {
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+  box-shadow: 0 0 24px rgba(99, 102, 241, 0.28);
+}
+
+.text-micro-gradient {
+  background: linear-gradient(135deg, #818CF8 0%, #22D3EE 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* Hover refinements */
+.hover\:bg-slate-50:hover,
+.hover\:bg-slate-100:hover,
+.hover\:bg-slate-200\/50:hover,
+.hover\:bg-indigo-50\/70:hover,
+.hover\:bg-surface-container-low:hover,
+.hover\:bg-surface-container:hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.hover\:border-slate-100:hover,
+.hover\:border-slate-200:hover {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Form controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: #F1F1F4 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #71717A !important;
+}
+
+select option {
+  background-color: #0E0E11;
+  color: #F1F1F4;
+}
+
+.custom-range::-webkit-slider-runnable-track {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+.custom-range::-webkit-slider-thumb {
+  background: #6366F1 !important;
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+}
+
+/* Tables */
+table thead tr {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+table tbody tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Cards subtle hover border illumination */
+#content-area .rounded-xl.border,
+#content-area .rounded-2xl.border {
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+}
+
+/* Dropdowns & profile ring */
+#notification-dropdown {
+  background: rgba(14, 14, 17, 0.94) !important;
+  backdrop-filter: blur(28px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+.ring-slate-100 {
+  --tw-ring-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Live dot glow */
+.live-dot {
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+}
+
+/* ── QA Polish Overrides ────────────────────────────────────────────────── */
+
+/* Prevent stark white iframe background on dark dashboard cards */
+iframe#activity-trends-iframe {
+  background: transparent !important;
+  color-scheme: dark;
+}
+
+/* Blend sidebar logo cleanly on dark glass */
+.brand-logo {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  padding: 4px;
+}
+
+/* Ensure top search bar never clips placeholder unnecessarily */
+#main-header .max-w-lg {
+  max-width: 28rem !important;
+  min-width: 240px;
+}
+
+/* Higher contrast status badges on dark cards */
+.bg-emerald-100, .bg-emerald-50 {
+  background-color: rgba(52, 211, 153, 0.16) !important;
+  color: #6EE7B7 !important;
+}
+.bg-red-100, .bg-rose-100, .bg-red-50, .bg-rose-50 {
+  background-color: rgba(251, 113, 133, 0.16) !important;
+  color: #FDA4AF !important;
+}
+.bg-amber-100, .bg-amber-50 {
+  background-color: rgba(251, 191, 36, 0.16) !important;
+  color: #FCD34D !important;
+}
+.bg-indigo-100, .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+  color: #A5B4FC !important;
+}
+
+/* Prevent KPI card top-right badges & sublabels from clipping borders */
+#content-area .rounded-xl,
+#content-area .rounded-2xl {
+  min-width: 0;
+}
+#content-area .grid > div {
+  min-width: 0;
+}
+#content-area span.uppercase {
+  white-space: nowrap;
+}
+#content-area button {
+  white-space: nowrap;
+}

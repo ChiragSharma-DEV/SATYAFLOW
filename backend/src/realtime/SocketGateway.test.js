@@ -55,13 +55,20 @@ describe("SocketGateway", () => {
             aggregate: jest
                 .fn()
                 .mockResolvedValueOnce([{ _id: "HIGH", count: 2 }])
-                .mockResolvedValueOnce([{ _id: { hour: "2026-01-01T01:00:00Z" }, count: 2 }]),
+                .mockResolvedValueOnce([{ _id: { hour: "2026-01-01T01:00:00Z" }, count: 2 }])
+                .mockResolvedValueOnce([{ _id: null, avg: 72.4 }]),
+        };
+
+        const transactionModel = {
+            countDocuments: jest.fn().mockResolvedValue(10),
+            aggregate: jest.fn().mockResolvedValue([{ _id: null, total: 50000 }]),
         };
 
         const gateway = new SocketGateway({
             httpServer: {},
             emitter,
             alertModel,
+            transactionModel,
             sarQueue: { getDepth: () => 3 },
             logger: { error: jest.fn() },
         });

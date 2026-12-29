@@ -141,7 +141,9 @@ async function createServer() {
     // Wrapped in try/catch: if Atlas drops mid-startup (ECONNRESET), we log
     // and continue — a MemoryServer reconnect is handled by the error listener above.
     try {
-        await seedDemoUsers();
+        if (process.env.NODE_ENV !== "production") {
+            await seedDemoUsers();
+        }
         await seedDefaultConfig();
         await thresholdConfig.initialize();
     } catch (seedErr) {
@@ -161,7 +163,14 @@ async function createServer() {
     const app = express();
     const httpServer = http.createServer(app);
 
-    app.use(cors());
+    const approvedOrigins = String(
+        process.env.SOCKET_APPROVED_ORIGINS || process.env.CORS_ORIGIN || "http://localhost:3000,http://localhost:3001"
+    )
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean);
+
+    app.use(cors({ origin: approvedOrigins, credentials: true }));
     app.use(express.json({ limit: "2mb" }));
     app.use(express.static(path.join(__dirname, "../../frontend-new/public")));
     app.get("/", (_req, res) => res.redirect("/app.html"));
@@ -176,7 +185,7 @@ async function createServer() {
 
     const graphManager = new GraphManager({ thresholdConfig });
     await graphManager.bootstrap(thresholdConfig.get("cycle_time_window_hours", 72));
-    setInterval(() => graphManager.pruneOldEdges(), 15 * 60 * 1000);
+    const pruneInterval = setInterval(() => graphManager.pruneOldEdges(), 15 * 60 * 1000);
 
     const cycleDetector = new CycleDetector({ thresholdConfig });
     const smurfingDetector = new SmurfingDetector({ thresholdConfig });
@@ -197,7 +206,7 @@ async function createServer() {
 
     const jwtMiddleware = JWTMiddleware();
 
-    app.use("/api/auth", createAuthRoutes({ auditLogger }));
+    app.use("/api/auth", createAuthRoutes({ auditLogger, jwtMiddleware }));
     app.use(
         "/api/transactions",
         createTransactionRoutes({
@@ -227,13 +236,6 @@ async function createServer() {
         res.json({ ok: true });
     });
 
-    const approvedOrigins = String(
-        process.env.SOCKET_APPROVED_ORIGINS || process.env.CORS_ORIGIN || "http://localhost:3000,http://localhost:3001"
-    )
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean);
-
     const socketGateway = new SocketGateway({
         httpServer,
         emitter: eventBus,
@@ -257,6 +259,21 @@ async function createServer() {
     httpServer.listen(port, () => {
         console.log(`Backend server listening on port ${port}`);
     });
+
+    const shutdown = async (signal) => {
+        console.log(`shutdown_initiated { signal: '${signal}' }`);
+        clearInterval(pruneInterval);
+        try { socketGateway.stop(); } catch (_) {}
+        try { orchestrator.stop(); } catch (_) {}
+        await new Promise((resolve) => httpServer.close(resolve));
+        await mongoose.disconnect().catch(() => {});
+        if (memoryServerInstance) {
+            await memoryServerInstance.stop().catch(() => {});
+        }
+        process.exit(0);
+    };
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
 
     return {
         app,
