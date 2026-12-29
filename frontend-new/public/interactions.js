@@ -157,6 +157,26 @@ const TOAST_COLORS = {
   info:    'bg-primary-fixed text-on-primary-fixed border-primary'
 };
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function appendSimLog(logEl, colorClass, text) {
+  if (!logEl) return;
+  const row = document.createElement('div');
+  row.className = `${colorClass} font-mono text-[11px]`;
+  row.textContent = text;
+  logEl.prepend(row);
+  while (logEl.children.length > 100) {
+    logEl.lastElementChild.remove();
+  }
+}
+
 function toast(message, type = 'info', duration = 3500) {
   let container = document.getElementById('toast-container');
   if (!container) {
@@ -167,7 +187,7 @@ function toast(message, type = 'info', duration = 3500) {
   }
   const t = document.createElement('div');
   t.className = `pointer-events-auto flex items-center gap-3 px-5 py-3 rounded-xl shadow-xl border text-sm font-semibold transition-all duration-300 opacity-0 translate-y-2 ${TOAST_COLORS[type]}`;
-  t.innerHTML = `<span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1;">${TOAST_ICONS[type]}</span><span>${message}</span>`;
+  t.innerHTML = `<span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1;">${escapeHtml(TOAST_ICONS[type] || 'info')}</span><span>${escapeHtml(message)}</span>`;
   container.appendChild(t);
   requestAnimationFrame(() => { t.classList.remove('opacity-0','translate-y-2'); });
   setTimeout(() => {
@@ -417,7 +437,7 @@ if (searchInput) {
     if (!q) { dd.classList.add('hidden'); return; }
     const hits = SEARCH_INDEX.filter(item => item.match.includes(q) || item.label.toLowerCase().includes(q));
     if (!hits.length) {
-      results.innerHTML = `<div class="px-4 py-6 text-center text-sm text-slate-400">No results for "<span class="font-semibold">${q}</span>"</div>`;
+      results.innerHTML = `<div class="px-4 py-6 text-center text-sm text-slate-400">No results for "<span class="font-semibold">${escapeHtml(q)}</span>"</div>`;
     } else {
       results.innerHTML = hits.map(h => `
         <div class="flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 transition-colors cursor-pointer" onclick="navigate('${h.page}'); closeSearch();">
@@ -624,7 +644,7 @@ window.triggerSimulator = async function(type, btnId) {
   if (btn) { btn.disabled = true; btn.textContent = 'Injecting…'; }
   if (logEl) {
     const ts = new Date().toLocaleTimeString();
-    logEl.innerHTML = `<div class="text-amber-400 font-mono text-[11px]">[${ts}] Triggering ${type}...</div>` + logEl.innerHTML;
+    appendSimLog(logEl, 'text-amber-400', `[${ts}] Triggering ${type}...`);
   }
 
   try {
@@ -633,9 +653,7 @@ window.triggerSimulator = async function(type, btnId) {
     if (logEl) {
       const ts = new Date().toLocaleTimeString();
       const txCount = result.count || '?';
-      logEl.innerHTML =
-        `<div class="text-emerald-400 font-mono text-[11px]">[${ts}] ✅ ${type} — ${txCount} txs injected. Detection running...</div>` +
-        logEl.innerHTML;
+      appendSimLog(logEl, 'text-emerald-400', `[${ts}] ✅ ${type} — ${txCount} txs injected. Detection running...`);
     }
     // Refresh metrics after 3s (detection takes a moment)
     setTimeout(() => {
@@ -645,7 +663,7 @@ window.triggerSimulator = async function(type, btnId) {
     toast(`Simulator error: ${err.message}`, 'error');
     if (logEl) {
       const ts = new Date().toLocaleTimeString();
-      logEl.innerHTML = `<div class="text-red-400 font-mono text-[11px]">[${ts}] ❌ Failed: ${err.message}</div>` + logEl.innerHTML;
+      appendSimLog(logEl, 'text-red-400', `[${ts}] ❌ Failed: ${err.message}`);
     }
   } finally {
     if (btn) {
@@ -662,15 +680,11 @@ window.triggerAIAnalysis = async function() {
   try {
     const health = await window.AgentAPI.health();
     const ts = new Date().toLocaleTimeString();
-    if (logEl) {
-      logEl.innerHTML = `<div class="text-indigo-400 font-mono text-[11px]">[${ts}] 🤖 AI Agent: ${JSON.stringify(health)}</div>` + logEl.innerHTML;
-    }
+    appendSimLog(logEl, 'text-indigo-400', `[${ts}] 🤖 AI Agent: ${JSON.stringify(health)}`);
     toast('AI Agent is online and ready.', 'success');
   } catch (err) {
     const ts = new Date().toLocaleTimeString();
-    if (logEl) {
-      logEl.innerHTML = `<div class="text-yellow-400 font-mono text-[11px]">[${ts}] ⚠️ AI Agent offline: ${err.message}</div>` + logEl.innerHTML;
-    }
+    appendSimLog(logEl, 'text-yellow-400', `[${ts}] ⚠️ AI Agent offline: ${err.message}`);
     toast('AI Agent service not reachable. Start uvicorn on port 8000.', 'warn', 5000);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Test AI Agent Health'; }

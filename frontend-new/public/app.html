@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="light" lang="en">
+<html class="dark" lang="en">
 
 <head>
   <meta charset="utf-8" />
@@ -7,81 +7,13 @@
   <title>SATYA FLOW — The Ethereal Ledger</title>
   <meta name="description"
     content="SATYA FLOW: Real-time Anti-Money Laundering intelligence dashboard. Monitor transactions, analyze networks, and manage compliance filings." />
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link rel="stylesheet" href="/app-tailwind.css" />
+  <link rel="stylesheet" href="/satya-dark-theme.css" />
   <link rel="icon" type="image/png" href="logo.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
     rel="stylesheet" />
-  <script id="tailwind-config">
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            "tertiary-fixed-dim": "#4cd7f6",
-            "on-error-container": "#93000a",
-            "on-secondary-fixed": "#23005c",
-            "on-tertiary-fixed": "#001f26",
-            "on-surface-variant": "#464555",
-            "outline-variant": "#c7c4d8",
-            "surface-variant": "#e0e3e5",
-            "on-tertiary": "#ffffff",
-            "primary-fixed-dim": "#c3c0ff",
-            "secondary": "#6b38d4",
-            "surface-container-lowest": "#ffffff",
-            "on-tertiary-container": "#93e8ff",
-            "on-primary": "#ffffff",
-            "secondary-fixed-dim": "#d0bcff",
-            "on-primary-container": "#dad7ff",
-            "error": "#ba1a1a",
-            "tertiary-container": "#006a7c",
-            "tertiary-fixed": "#acedff",
-            "surface-dim": "#d8dadc",
-            "surface-tint": "#4d44e3",
-            "surface-container-highest": "#e0e3e5",
-            "secondary-container": "#8455ef",
-            "inverse-surface": "#2d3133",
-            "on-surface": "#191c1e",
-            "secondary-fixed": "#e9ddff",
-            "on-background": "#191c1e",
-            "on-secondary": "#ffffff",
-            "surface-container": "#eceef0",
-            "on-tertiary-fixed-variant": "#004e5c",
-            "on-primary-fixed-variant": "#3323cc",
-            "surface": "#f7f9fb",
-            "on-error": "#ffffff",
-            "on-secondary-container": "#fffbff",
-            "outline": "#777587",
-            "surface-bright": "#f7f9fb",
-            "primary": "#3525cd",
-            "surface-container-high": "#e6e8ea",
-            "primary-container": "#4f46e5",
-            "surface-container-low": "#f2f4f6",
-            "background": "#f7f9fb",
-            "tertiary": "#00505f",
-            "on-primary-fixed": "#0f0069",
-            "primary-fixed": "#e2dfff",
-            "inverse-primary": "#c3c0ff",
-            "on-secondary-fixed-variant": "#5516be",
-            "inverse-on-surface": "#eff1f3",
-            "error-container": "#ffdad6"
-          },
-          borderRadius: {
-            DEFAULT: "0.25rem",
-            lg: "0.5rem",
-            xl: "0.75rem",
-            full: "9999px"
-          },
-          fontFamily: {
-            headline: ["Inter"],
-            body: ["Inter"],
-            label: ["Inter"]
-          }
-        }
-      }
-    }
-  </script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -253,7 +185,7 @@
       display: block;
     }
   </style>
-  <script src="http://localhost:5000/socket.io/socket.io.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
   <script src="/api-client.js"></script>
   <script src="/dashboard-engine.js" defer></script>
 </head>
@@ -501,19 +433,20 @@
             </div>
             <div class="flex bg-surface-container-low p-1 rounded-lg gap-1">
               <button
+                class="px-3 py-1 text-[10px] font-bold uppercase tracking-tighter text-on-surface-variant hover:text-on-surface transition-colors"
+                onclick="setTrendTab(this, 'daily')">Daily</button>
+              <button
+                class="px-3 py-1 text-[10px] font-bold uppercase tracking-tighter text-on-surface-variant hover:text-on-surface transition-colors"
+                onclick="setTrendTab(this, 'weekly')">Weekly</button>
+              <button
                 class="px-3 py-1 text-[10px] font-bold uppercase tracking-tighter bg-surface-container-lowest rounded-md shadow-sm text-primary"
-                onclick="setTrendTab(this)">Daily</button>
-              <button
-                class="px-3 py-1 text-[10px] font-bold uppercase tracking-tighter text-on-surface-variant hover:text-on-surface transition-colors"
-                onclick="setTrendTab(this)">Weekly</button>
-              <button
-                class="px-3 py-1 text-[10px] font-bold uppercase tracking-tighter text-on-surface-variant hover:text-on-surface transition-colors"
-                onclick="setTrendTab(this)">Monthly</button>
+                onclick="setTrendTab(this, 'monthly')">Monthly</button>
             </div>
           </div>
           <div class="relative h-[300px] w-full">
             <iframe
-               src="/chart-activity"
+               id="activity-trends-iframe"
+               src="/chart-activity?range=monthly"
                class="w-full h-full border-none outline-none"
                allowtransparency="true">
             </iframe>
@@ -1370,8 +1303,8 @@
         </div>
       </div>
 
-      <div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0px_4px_20px_rgba(79,70,229,0.03)]">
-        <table class="w-full text-left border-collapse">
+      <div class="bg-surface-container-lowest rounded-xl overflow-x-auto shadow-[0px_4px_20px_rgba(79,70,229,0.03)]">
+        <table class="w-full min-w-[780px] text-left border-collapse">
           <thead>
             <tr class="bg-surface-container-low/50">
               <th class="px-6 py-4 text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">Case ID /
@@ -1393,7 +1326,7 @@
         </table>
         <div
           class="px-6 py-4 flex items-center justify-between border-t border-surface-container bg-surface-container-low/20">
-          <span class="text-xs text-on-surface-variant">Showing <span class="font-bold">1 – 5</span> of 142 cases</span>
+          <span id="cases-pagination-summary" class="text-xs text-on-surface-variant">Live active investigations</span>
           <div class="flex items-center gap-1">
             <button class="p-1 rounded-md hover:bg-surface-container transition-colors disabled:opacity-30"
               disabled><span class="material-symbols-outlined text-lg">chevron_left</span></button>
@@ -1908,13 +1841,13 @@
               <p class="text-on-surface-variant text-sm mt-1">Real-time inference health</p>
             </div>
             <div class="space-y-4 mt-8">
-              <div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg"><span
+              <div class="flex items-center justify-between gap-4 p-3 bg-surface-container-lowest rounded-lg"><span
                   class="text-xs font-semibold">Latency</span><span class="text-xs font-mono text-tertiary">142ms</span>
               </div>
-              <div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg"><span
+              <div class="flex items-center justify-between gap-4 p-3 bg-surface-container-lowest rounded-lg"><span
                   class="text-xs font-semibold">Uptime</span><span class="text-xs font-mono text-tertiary">99.98%</span>
               </div>
-              <div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg"><span
+              <div class="flex items-center justify-between gap-4 p-3 bg-surface-container-lowest rounded-lg"><span
                   class="text-xs font-semibold">Nodes</span><span class="text-xs font-mono text-tertiary">12
                   Active</span></div>
             </div>
@@ -2649,13 +2582,17 @@
     }
 
     // ── Trend tab toggle ─────────────────────────────────────────────────────
-    function setTrendTab(btn) {
+    function setTrendTab(btn, range) {
       btn.closest('div').querySelectorAll('button').forEach(b => {
         b.classList.remove('bg-surface-container-lowest', 'shadow-sm', 'text-primary');
         b.classList.add('text-on-surface-variant');
       });
       btn.classList.add('bg-surface-container-lowest', 'shadow-sm', 'text-primary');
       btn.classList.remove('text-on-surface-variant');
+      const frame = document.getElementById('activity-trends-iframe');
+      if (frame && frame.contentWindow && range) {
+        frame.contentWindow.postMessage({ type: 'trend:range', range }, '*');
+      }
     }
 
     function initTrendButtons() {
@@ -2682,9 +2619,6 @@
     navigate(PAGES.includes(hash) ? hash : 'overview');
     updateClock();
   </script>
-  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-  <script src="/api-client.js"></script>
-  <script src="/dashboard-engine.js"></script>
   <script src="/interactions.js"></script>
   <!-- SAP SAR Export Engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>

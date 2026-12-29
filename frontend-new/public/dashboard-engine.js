@@ -9,9 +9,9 @@
  */
 
 const ENGINE_CONFIG = {
-    // If we're on port 3000 (Next.js), use the proxy. If on 4005, use direct.
-    BASE_URL: window.location.port === '3000' ? 'http://localhost:3000' : 'http://localhost:4005',
-    AI_BASE_URL: 'http://localhost:8000', // FastAPI AI agents
+    // Use same-origin so LAN IP, reverse proxy, and deployed domains all work seamlessly
+    BASE_URL: typeof window !== 'undefined' ? window.location.origin : '',
+    AI_BASE_URL: typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:8000` : 'http://localhost:8000',
     API_PREFIX: '/api',
     AUTH_STORAGE_KEY: 'tracr_auth_token'
 };
@@ -52,8 +52,11 @@ class DashboardEngine {
             if (area) area.style.opacity = '1';
         });
 
-        // 5. Start Metric Polling every 10s
-        setInterval(() => this.refreshMetrics(), 10000);
+        // 5. Start Metric Polling every 10s (pauses automatically when tab is hidden)
+        if (this.metricsTimer) clearInterval(this.metricsTimer);
+        this.metricsTimer = setInterval(() => {
+            if (!document.hidden) this.refreshMetrics();
+        }, 10000);
     }
 
     // ── Auth Header Builder ───────────────────────────────────────────────────
