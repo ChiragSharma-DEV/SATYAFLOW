@@ -53,9 +53,46 @@ describe("Integration: ingestion to alert pipeline", () => {
             }[key] ?? fallback),
         };
 
+        const ledgerStore = new Map();
+        const ledgerModel = {
+            findOne: ({ idempotency_key }) => ({ lean: async () => ledgerStore.get(idempotency_key) || null }),
+            create: async (doc) => {
+                ledgerStore.set(doc.idempotency_key, { ...doc });
+                return doc;
+            },
+            updateOne: async ({ idempotency_key }, update) => {
+                const existing = ledgerStore.get(idempotency_key) || { idempotency_key };
+                ledgerStore.set(idempotency_key, { ...existing, ...(update?.$set || {}) });
+                return { acknowledged: true };
+            },
+            findOneAndUpdate: ({ idempotency_key }, update, options = {}) => ({
+                lean: async () => {
+                    const existing = ledgerStore.get(idempotency_key);
+                    if (!existing && options.upsert) {
+                        const created = { idempotency_key, ...(update?.$setOnInsert || {}), ...(update?.$set || {}) };
+                        ledgerStore.set(idempotency_key, created);
+                        return created;
+                    }
+                    if (!existing) return null;
+                    const updated = { ...existing, ...(update?.$set || {}) };
+                    ledgerStore.set(idempotency_key, updated);
+                    return updated;
+                },
+            }),
+        };
+        const failureModel = {
+            create: async (doc) => doc,
+        };
+
         const validator = new TransactionValidator({ error: jest.fn() });
         const normalizer = new TransactionNormalizer({ warn: jest.fn() });
-        const repository = new TransactionRepository({ model: transactionModel, emitter, logger: { warn: jest.fn() } });
+        const repository = new TransactionRepository({
+            model: transactionModel,
+            ledgerModel,
+            failureModel,
+            emitter,
+            logger: { warn: jest.fn() },
+        });
 
         const graphManager = new GraphManager({ thresholdConfig, logger: { info: jest.fn() } });
         const cycleDetector = new CycleDetector({ thresholdConfig, logger: { warn: jest.fn() } });

@@ -80,6 +80,51 @@ const alertSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    confidence_level: {
+      type: String,
+      enum: ["LOW", "MEDIUM", "HIGH"],
+      default: "LOW",
+    },
+    config_version_id: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    published_change_id: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    precision_context: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    explainability_packet: {
+      type: new mongoose.Schema(
+        {
+          deterministic_evidence: {
+            type: new mongoose.Schema(
+              {
+                transaction_ids: { type: [String], default: [] },
+                involved_accounts: { type: [String], default: [] },
+                window_metadata: { type: mongoose.Schema.Types.Mixed, default: null },
+              },
+              { _id: false }
+            ),
+            default: () => ({}),
+          },
+          score_decomposition: { type: mongoose.Schema.Types.Mixed, default: null },
+          narrative_mapping: { type: mongoose.Schema.Types.Mixed, default: null },
+          confidence_level: {
+            type: String,
+            enum: ["LOW", "MEDIUM", "HIGH"],
+            default: "LOW",
+          },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
     sar_draft_id: {
       type: String,
       default: null,

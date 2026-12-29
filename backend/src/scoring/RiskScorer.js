@@ -1,18 +1,21 @@
 const eventBus = require("../events/eventBus");
 const Alert = require("../models/Alert");
 const GeoRiskEvaluator = require("./GeoRiskEvaluator");
+const SegmentAwareThresholdPolicy = require("../policy/SegmentAwareThresholdPolicy");
 
 class RiskScorer {
     constructor({
         alertModel = Alert,
         thresholdConfig,
         geoRiskEvaluator = null,
+        thresholdPolicy = null,
         emitter = eventBus,
         logger = console,
     } = {}) {
         this.alertModel = alertModel;
         this.thresholdConfig = thresholdConfig;
         this.geoRiskEvaluator = geoRiskEvaluator || new GeoRiskEvaluator({ thresholdConfig });
+        this.thresholdPolicy = thresholdPolicy || new SegmentAwareThresholdPolicy({ thresholdConfig, logger });
         this.emitter = emitter;
         this.logger = logger;
     }
@@ -39,27 +42,77 @@ class RiskScorer {
             normalizedGeoScore * weights.geographic_weight;
 
         const riskScore = Math.max(0, Math.min(100, composite));
-        const riskTier = this.#classifyTier(riskScore);
-
         const patternType = this.#inferPatternType(detectionResult);
+        const geoBand = geoScore >= 12 ? "HIGH" : geoScore >= 5 ? "MEDIUM" : "LOW";
+        const precisionContext = this.thresholdPolicy.resolveWithContext({
+            segment: detectionResult.customer_segment,
+            patternType,
+            geoBand,
+        });
+        const riskTier = this.#classifyTier(riskScore, precisionContext.thresholds);
+
+        const involvedAccounts = this.#extractInvolvedAccounts(detectionResult);
+        const transactionIds = this.#extractTransactionIds(detectionResult);
+        const scoreDecomposition = {
+            cycle_score: cycleScore,
+            smurfing_score: smurfingScore,
+            behavioral_score: behavioralScore,
+            geographic_score: geoScore,
+            ...weights,
+        };
+        const confidenceLevel = this.#computeConfidenceLevel({
+            detectionResult,
+            transactionIds,
+            involvedAccounts,
+            geoScore,
+        });
+        const xaiNarrative = this.#buildNarrative({
+            patternType,
+            subjectAccountId: detectionResult.subject_account_id,
+            riskScore,
+            riskTier,
+            transactionIds,
+            involvedAccounts,
+        });
+        const explainabilityPacket = {
+            deterministic_evidence: {
+                transaction_ids: transactionIds,
+                involved_accounts: involvedAccounts,
+                window_metadata: detectionResult.cycle_signals?.[0]?.window_metadata || null,
+            },
+            score_decomposition: scoreDecomposition,
+            narrative_mapping: {
+                statements: [
+                    {
+                        claim: xaiNarrative,
+                        evidence_refs: {
+                            transaction_ids: transactionIds,
+                            account_ids: involvedAccounts,
+                        },
+                    },
+                ],
+            },
+            confidence_level: confidenceLevel,
+        };
+
         const alertDoc = {
             pattern_type: patternType,
             subject_account_id: detectionResult.subject_account_id,
-            involved_accounts: this.#extractInvolvedAccounts(detectionResult),
-            transaction_ids: this.#extractTransactionIds(detectionResult),
+            involved_accounts: involvedAccounts,
+            transaction_ids: transactionIds,
             risk_score: riskScore,
             risk_tier: riskTier,
-            score_breakdown: {
-                cycle_score: cycleScore,
-                smurfing_score: smurfingScore,
-                behavioral_score: behavioralScore,
-                geographic_score: geoScore,
-                ...weights,
-            },
+            confidence_level: confidenceLevel,
+            score_breakdown: scoreDecomposition,
             cycle_detail: detectionResult.cycle_signals?.[0] || null,
             smurfing_detail: detectionResult.smurfing_signal || null,
             behavioral_detail: detectionResult.behavioral_signal || null,
+            xai_narrative: xaiNarrative,
+            explainability_packet: explainabilityPacket,
+            precision_context: precisionContext,
             verified: !!detectionResult.ground_truth,
+            config_version_id: this.#getLineage("config_version_id"),
+            published_change_id: this.#getLineage("published_change_id"),
             metadata: { geolocation },
         };
 
@@ -104,14 +157,33 @@ class RiskScorer {
         return Math.min(100, score);
     }
 
-    #classifyTier(score) {
-        if (score >= 70) {
+    #classifyTier(score, thresholds = { high: 70, medium: 40 }) {
+        if (score >= thresholds.high) {
             return "HIGH";
         }
-        if (score >= 40) {
+        if (score >= thresholds.medium) {
             return "MEDIUM";
         }
         return "LOW";
+    }
+
+    #computeConfidenceLevel({ detectionResult, transactionIds, involvedAccounts, geoScore }) {
+        let strength = 0;
+        if (Array.isArray(detectionResult.cycle_signals) && detectionResult.cycle_signals.length > 0) strength += 2;
+        if (detectionResult.smurfing_signal) strength += 2;
+        if ((detectionResult.behavioral_signal?.anomalies || []).length > 0) strength += 1;
+        if (geoScore > 0) strength += 1;
+        if (transactionIds.length >= 2) strength += 1;
+        if (involvedAccounts.length >= 2) strength += 1;
+        if (strength >= 5) return "HIGH";
+        if (strength >= 2) return "MEDIUM";
+        return "LOW";
+    }
+
+    #buildNarrative({ patternType, subjectAccountId, riskScore, riskTier, transactionIds, involvedAccounts }) {
+        const txPreview = transactionIds.length > 0 ? transactionIds.join(", ") : "none";
+        const acctPreview = involvedAccounts.length > 0 ? involvedAccounts.join(", ") : subjectAccountId;
+        return `Detected ${patternType} for subject account ${subjectAccountId} (risk ${riskScore.toFixed(1)}, tier ${riskTier}). Evidence transactions: ${txPreview}. Involved accounts: ${acctPreview}.`;
     }
 
     #inferPatternType(detectionResult) {
@@ -175,6 +247,15 @@ class RiskScorer {
         }
 
         return value;
+    }
+
+    #getLineage(key) {
+        if (!this.thresholdConfig || typeof this.thresholdConfig.get !== "function") {
+            return null;
+        }
+
+        const value = this.thresholdConfig.get(key, null);
+        return typeof value === "string" && value.trim() ? value.trim() : null;
     }
 }
 

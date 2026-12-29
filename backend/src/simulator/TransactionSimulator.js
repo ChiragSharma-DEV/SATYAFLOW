@@ -141,10 +141,13 @@ class TransactionSimulator {
 
         const cluster = [];
         for (let i = 0; i < count; i += 1) {
+            const receiver = (i < 2 && receiverPool.length >= 2)
+                ? receiverPool[i]
+                : this.#pick(receiverPool);
             cluster.push({
                 transaction_id: randomUUID(),
                 sender_account_id: sender,
-                receiver_account_id: this.#pick(receiverPool),
+                receiver_account_id: receiver,
                 amount: this.#randInt(8500, 9950),
                 currency: "USD",
                 timestamp: new Date(start + this.#randInt(0, 60 * 60 * 1000)).toISOString(),
@@ -189,11 +192,6 @@ class TransactionSimulator {
                 timestamp: new Date(start + this.#randInt(0, maxOffsetMs)).toISOString(),
                 transaction_type: this.#pick(TX_TYPES),
                 geolocation: this.#generateFraudGeolocation(),
-                channel: this.#pick(CHANNELS),
-                device_id: this.#deviceId(),
-                is_synthetic: true,
-                pattern_tag: "CIRCULAR_TRADING",
-                metadata: { ground_truth: "CIRCULAR_TARGET" },
                 channel: this.#pick(CHANNELS),
                 device_id: this.#deviceId(),
                 is_synthetic: true,

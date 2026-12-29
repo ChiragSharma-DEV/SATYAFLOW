@@ -1,5 +1,6 @@
 const eventBus = require("../events/eventBus");
 const Account = require("../models/Account");
+const { confirmDeterministicGraphHit } = require("../policy/HybridBoundaryPolicy");
 
 class DetectionOrchestrator {
     constructor({
@@ -42,7 +43,15 @@ class DetectionOrchestrator {
 
         if (this.riskScorer && typeof this.riskScorer.compute === "function") {
             const scoredAlert = await this.riskScorer.compute(result, tx.geolocation);
-            this.emitter.emit("alert:new", scoredAlert);
+            const enrichedAlert = {
+                ...scoredAlert,
+                hybrid_boundary: scoredAlert?.hybrid_boundary || result.hybrid_boundary,
+                graph_pattern_status:
+                    scoredAlert?.graph_pattern_status ||
+                    result.hybrid_boundary?.graph_pattern?.status ||
+                    "NO_SIGNAL",
+            };
+            this.emitter.emit("alert:new", enrichedAlert);
         }
 
         return result;
@@ -119,6 +128,17 @@ class DetectionOrchestrator {
             ),
         ]);
 
+        const hybridBoundary = confirmDeterministicGraphHit({
+            cycleSignals: cycles,
+            aiCandidate:
+                tx.ai_graph_candidate ||
+                tx.metadata?.ai_graph_candidate ||
+                tx.metadata?.ai_candidate ||
+                tx.ai_candidate ||
+                null,
+            maxWindowHours: cycleWindowHours,
+        });
+
         const result = {
             transaction_id: tx.transaction_id,
             subject_account_id: tx.sender_account_id,
@@ -126,6 +146,10 @@ class DetectionOrchestrator {
             smurfing_signal: smurfingSignal,
             behavioral_signal: behavioralSignal,
             crypto_signal: cryptoSignal,
+            hybrid_boundary: {
+                graph_pattern: hybridBoundary,
+                ai_role: "ADVISORY_ONLY",
+            },
             ground_truth: tx.metadata?.ground_truth,
             analyzed_at: new Date().toISOString(),
         };

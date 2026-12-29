@@ -73,6 +73,7 @@ describe("Case routes property tests", () => {
                                 to_state: toState,
                                 reason_code: "TEST",
                                 decision_source: decisionSource,
+                                ...(toState === "CLOSED_DISMISSED" ? { no_file_rationale: "Verified false positive" } : {}),
                             },
                         });
 
@@ -132,7 +133,7 @@ describe("Case routes property tests", () => {
         try {
             const missingSource = await jsonRequest(server.baseUrl, `/api/cases/${caseId}/state`, {
                 method: "PATCH",
-                body: { to_state: "CLOSED_DISMISSED", reason_code: "ANALYST_DISMISSED" },
+                body: { to_state: "CLOSED_DISMISSED", reason_code: "ANALYST_DISMISSED", no_file_rationale: "Verified false positive" },
             });
 
             const aiSource = await jsonRequest(server.baseUrl, `/api/cases/${caseId}/state`, {
@@ -140,6 +141,7 @@ describe("Case routes property tests", () => {
                 body: {
                     to_state: "CLOSED_DISMISSED",
                     reason_code: "ANALYST_DISMISSED",
+                    no_file_rationale: "Verified false positive",
                     decision_source: "AI",
                 },
             });
@@ -149,6 +151,7 @@ describe("Case routes property tests", () => {
                 body: {
                     to_state: "CLOSED_DISMISSED",
                     reason_code: "ANALYST_DISMISSED",
+                    no_file_rationale: "Verified false positive",
                     decision_source: "HUMAN",
                 },
             });

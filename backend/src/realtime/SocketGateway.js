@@ -7,6 +7,7 @@ class SocketGateway {
   constructor({
     httpServer,
     alertModel = Alert,
+    transactionModel = Transaction,
     emitter = eventBus,
     sarQueue = null,
     corsOrigin = "*",
@@ -15,6 +16,7 @@ class SocketGateway {
   } = {}) {
     this.httpServer = httpServer;
     this.alertModel = alertModel;
+    this.transactionModel = transactionModel;
     this.emitter = emitter;
     this.sarQueue = sarQueue;
     this.corsOrigin = corsOrigin;
@@ -203,8 +205,8 @@ class SocketGateway {
 
     // Add total volume + count for KPI cards
     const [totalTxCount, volumeResult, avgScoreResult] = await Promise.all([
-      Transaction.countDocuments({}),
-      Transaction.aggregate([{ $group: { _id: null, total: { $sum: "$amount_usd" } } }]),
+      this.transactionModel.countDocuments({}),
+      this.transactionModel.aggregate([{ $group: { _id: null, total: { $sum: "$amount_usd" } } }]),
       this.alertModel.aggregate([{ $group: { _id: null, avg: { $avg: "$risk_score" } } }]),
     ]);
 
