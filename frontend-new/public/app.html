@@ -7,8 +7,8 @@
   <title>SATYA FLOW — The Ethereal Ledger</title>
   <meta name="description"
     content="SATYA FLOW: Real-time Anti-Money Laundering intelligence dashboard. Monitor transactions, analyze networks, and manage compliance filings." />
-  <link rel="stylesheet" href="/app-tailwind.css" />
-  <link rel="stylesheet" href="/satya-dark-theme.css" />
+  <link rel="stylesheet" href="./app-tailwind.css" />
+  <link rel="stylesheet" href="./satya-dark-theme.css" />
   <link rel="icon" type="image/png" href="logo.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet" />
@@ -185,9 +185,9 @@
       display: block;
     }
   </style>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/api-client.js"></script>
-  <script src="/dashboard-engine.js" defer></script>
+  <script src="./socket.io/socket.io.js"></script>
+  <script src="./api-client.js"></script>
+  <script src="./dashboard-engine.js" defer></script>
 </head>
 
 <body class="bg-surface text-on-surface font-body selection:bg-primary/20">
@@ -446,7 +446,7 @@
           <div class="relative h-[300px] w-full">
             <iframe
                id="activity-trends-iframe"
-               src="/chart-activity?range=monthly"
+               src="./chart-activity/?range=monthly"
                class="w-full h-full border-none outline-none"
                allowtransparency="true">
             </iframe>
@@ -842,7 +842,7 @@
           <!-- Map Section (Top/Left) -->
           <div class="flex-1 relative border-b xl:border-b-0 xl:border-r border-indigo-500/20 bg-[#020617] h-1/2 xl:h-full overflow-hidden" id="globe-container">
             <!-- Nextjs React Heatmap Embed -->
-            <iframe src="/embed-map" class="w-full h-full border-0"></iframe>
+            <iframe src="./embed-map/" class="w-full h-full border-0"></iframe>
           </div>
 
 
@@ -2619,11 +2619,11 @@
     navigate(PAGES.includes(hash) ? hash : 'overview');
     updateClock();
   </script>
-  <script src="/interactions.js"></script>
+  <script src="./interactions.js"></script>
   <!-- SAP SAR Export Engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-  <script src="/sar-handler.js"></script>
+  <script src="./sar-handler.js"></script>
 </body>
 
 </html>

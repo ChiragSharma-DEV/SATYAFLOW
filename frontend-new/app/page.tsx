@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 
-const API_BASE = ''
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || ''
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 const TOKEN_KEY = 'tracr_auth_token'
 const USER_KEY = 'tracr_auth_user'
 
@@ -52,7 +53,7 @@ export default function HomePage() {
       // Bypassed JWT token authentication
       localStorage.setItem(TOKEN_KEY, "mock-token")
       localStorage.setItem(USER_KEY, JSON.stringify({ user_id: "admin", role: "ADMIN" }))
-      window.location.href = '/app.html'
+      window.location.href = `${BASE_PATH}/app.html`
     } catch (err: any) {
       setAuthError(err.message || 'Authentication failed.')
       setIsAuthenticating(false)
@@ -67,7 +68,7 @@ export default function HomePage() {
       // Bypassed guest access backend call
       localStorage.setItem(TOKEN_KEY, "mock-token")
       localStorage.setItem(USER_KEY, JSON.stringify({ user_id: "analyst", role: "ANALYST" }))
-      window.location.href = '/app.html'
+      window.location.href = `${BASE_PATH}/app.html`
     } catch (err: any) {
       setAuthError('Guest access unavailable. Please use your credentials.')
       setIsGuestLoading(false)
