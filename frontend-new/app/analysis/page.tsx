@@ -16,6 +16,8 @@ const GlobalHeatmap = dynamic(() => import('@/components/GlobalHeatmap'), {
   )
 })
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io') ? 'https://satyaflow.onrender.com' : '')
+
 interface Alert {
   alert_id: string;
   pattern_type: string;
@@ -47,7 +49,7 @@ export default function AnalysisPage() {
   useEffect(() => {
     const fetchAlerts = async () => {
       try {
-        const res = await fetch('/api/alerts?limit=10');
+        const res = await fetch(`${API_BASE}/api/alerts?limit=10`);
         const data = await res.json();
         if (data.items) {
           setAlerts(data.items);
@@ -61,7 +63,7 @@ export default function AnalysisPage() {
     fetchAlerts();
 
     // Setup Socket.io
-    const socket = io(window.location.origin, {
+    const socket = io(API_BASE || window.location.origin, {
       transports: ['websocket'],
       auth: { role: 'ADMIN' }
     });

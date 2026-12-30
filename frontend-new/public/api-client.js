@@ -7,7 +7,9 @@
  */
 
 const API_CONFIG = {
-    BASE_URL: typeof window !== 'undefined' ? window.location.origin : '',
+    BASE_URL: (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'))
+        ? 'https://satyaflow.onrender.com'
+        : (typeof window !== 'undefined' ? window.location.origin : ''),
     AI_BASE_URL: typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:8000` : 'http://localhost:8000',
     TOKEN_KEY: 'tracr_auth_token',
     USER_KEY: 'tracr_auth_user',
