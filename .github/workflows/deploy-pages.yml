@@ -39,7 +39,7 @@ jobs:
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_BASE_PATH: "/SATYAFLOW"
           # Once your Render backend is live, add NEXT_PUBLIC_API_URL in repo Actions Variables:
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || '' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://satyaflow.onrender.com' }}
         run: npm run build
 
       - name: Upload Pages artifact

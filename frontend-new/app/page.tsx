@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || ''
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io') ? 'https://satyaflow.onrender.com' : '')
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 const TOKEN_KEY = 'tracr_auth_token'
 const USER_KEY = 'tracr_auth_user'

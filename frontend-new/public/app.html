@@ -185,7 +185,15 @@
       display: block;
     }
   </style>
-  <script src="./socket.io/socket.io.js"></script>
+  <script>
+    (function () {
+      var s = document.createElement('script');
+      s.src = window.location.hostname.endsWith('github.io')
+        ? 'https://satyaflow.onrender.com/socket.io/socket.io.js'
+        : './socket.io/socket.io.js';
+      document.head.appendChild(s);
+    })();
+  </script>
   <script src="./api-client.js"></script>
   <script src="./dashboard-engine.js" defer></script>
 </head>

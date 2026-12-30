@@ -9,8 +9,10 @@
  */
 
 const ENGINE_CONFIG = {
-    // Use same-origin so LAN IP, reverse proxy, and deployed domains all work seamlessly
-    BASE_URL: typeof window !== 'undefined' ? window.location.origin : '',
+    // Use Render backend on GitHub Pages, same-origin proxy everywhere else
+    BASE_URL: (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io'))
+        ? 'https://satyaflow.onrender.com'
+        : (typeof window !== 'undefined' ? window.location.origin : ''),
     AI_BASE_URL: typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:8000` : 'http://localhost:8000',
     API_PREFIX: '/api',
     AUTH_STORAGE_KEY: 'tracr_auth_token'
